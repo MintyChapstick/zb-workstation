@@ -1,0 +1,19 @@
+{
+  "name": "Hello ZB",
+  "id": "HelloZB",
+  "pkg": "com.example.hellozb",
+  "side": "both",
+  "nodes": [
+    {"id": "greet", "type": "patch", "x": 40, "y": 40, "params": {
+      "className": "zombie.core.Core", "methodName": "init",
+      "onEnter": "System.out.println(\"[HelloZB] core init\");"}},
+    {"id": "api", "type": "exposer", "x": 280, "y": 40, "params": {"className": "HelloApi"}},
+    {"id": "glob", "type": "lua_global", "x": 40, "y": 180, "params": {
+      "name": "helloZB", "body": "return \"hi from Java\";"}},
+    {"id": "hook", "type": "event_hook", "x": 280, "y": 180, "params": {
+      "event": "OnGameStart", "realm": "client", "body": "print('[HelloZB] started')"}},
+    {"id": "watch1", "type": "watch", "x": 520, "y": 40, "params": {
+      "className": "zombie.core.Core", "methodName": "init"}}
+  ],
+  "edges": [{"from": "greet", "to": "api"}]
+}
