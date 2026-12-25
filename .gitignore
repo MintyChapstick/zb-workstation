@@ -1,0 +1,6 @@
+rust/target/
+java/classes/
+dist/
+.zbchunks/
+build/
+*.class
