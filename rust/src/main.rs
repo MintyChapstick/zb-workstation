@@ -692,10 +692,28 @@ fn selftest() -> i32 {
                            ("crash", "exit 3")] {
         let d = plug_dir.join(name);
         std::fs::create_dir_all(&d).unwrap();
-        std::fs::write(d.join("run.sh"), format!("#!/bin/sh\n{}\n", script)).unwrap();
-        std::fs::write(d.join("plugin.json"), format!(
-            "{{\"name\":\"{}\",\"nodeType\":\"plugin:{}\",\"command\":[\"sh\",\"{}\"],\"timeoutMs\":3000}}",
-            name, name, d.join("run.sh").display())).unwrap();
+        // Cross-platform test plugins: sh on Unix, cmd batch on Windows.
+        let (script_file, command): (PathBuf, Vec<String>) = if cfg!(windows) {
+            let bat = d.join("run.bat");
+            let body = if name == "echo" {
+                "@echo off\r\nmore > nul\r\necho {\"files\":[[\"lua/shared/echo.lua\",\"-- echo plugin\"]]}\r\n".to_string()
+            } else { "@echo off\r\nexit /b 3\r\n".to_string() };
+            std::fs::write(&bat, body).unwrap();
+            (bat.clone(), vec!["cmd".into(), "/c".into(),
+                bat.display().to_string().replace('\\', "/")])
+        } else {
+            let sh = d.join("run.sh");
+            std::fs::write(&sh, format!("#!/bin/sh\n{}\n", script)).unwrap();
+            (sh.clone(), vec!["sh".into(), sh.display().to_string()])
+        };
+        let _ = script_file;
+        let mut manifest = BTreeMap::new();
+        manifest.insert("name".into(), J::Str(name.into()));
+        manifest.insert("nodeType".into(), J::Str(format!("plugin:{}", name)));
+        manifest.insert("command".into(),
+            J::Arr(command.into_iter().map(J::Str).collect()));
+        manifest.insert("timeoutMs".into(), J::Num(3000.0));
+        std::fs::write(d.join("plugin.json"), J::Obj(manifest).canon()).unwrap();
     }
     let plugins = discover_plugins(&plug_dir);
     check("plugins discovered", plugins.len() == 2);
