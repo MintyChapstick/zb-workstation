@@ -1,0 +1,24 @@
+yaml
+name: Windows build
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '21' }
+      - name: Build + fail-test + bench
+        shell: cmd
+        run: build.bat
+      - uses: actions/upload-artifact@v4
+        with:
+          name: zb-workstation-windows
+          path: |
+            dist/zbnode.exe
+            dist/Workstation.jar
+            examples/
+            plugins/
+            docs/
+            README.md
